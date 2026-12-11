@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Zach's App Market</title>
 <meta name="description" content="Games and apps made by Zach. Play online or download for Android.">
 <style>
@@ -41,6 +42,12 @@
   .empty{color:var(--dim);padding:20px 0}
   section.info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 14px;margin-top:30px}
   section.info p,section.info li{color:var(--dim);font-size:14px}
+  .share{background:linear-gradient(135deg,#1c2350,#3a1a5c);border:2px solid var(--pink);border-radius:16px;padding:18px;margin:10px 0 24px;box-shadow:0 0 24px rgba(255,61,240,.25)}
+  .share h2{margin:0 0 6px}
+  .share h3{margin:0 0 10px;font-size:22px}
+  .share p{margin:8px 0 0;color:var(--dim);font-size:14px}
+  .share .btn{font-size:16px;padding:12px 18px}
+  .priv{font-size:12px;color:var(--dim)}
   footer{text-align:center;color:var(--dim);font-size:12px;padding:24px 16px 40px;border-top:1px solid var(--line)}
 </style>
 </head>
@@ -55,6 +62,8 @@
     <h1>Welcome to the Arcade</h1>
     <p>Games and apps made by Zach. Play in your browser or download for Android.</p>
   </div>
+
+  <div id="share" class="share" hidden></div>
 
   <div class="steps">
     <div class="step"><b>1</b>Pick a game</div>
@@ -77,7 +86,8 @@
       <li>When Android asks, allow installs from your browser (Settings &rarr; Install unknown apps).</li>
       <li>Open the downloaded file and tap Install.</li>
     </ol>
-    <p>Games marked <b>Coming soon</b> aren't ready to download yet. Check back soon.</p>
+    <p>Android downloads are shared by private link. If you'd like one, ask Zach for a link.</p>
+    <p>Games marked <b>Coming soon</b> aren't ready yet. Check back soon.</p>
     <h2>About</h2>
     <p>Zach's App Market is a personal collection of games and apps built by Zach. These files are shared by their maker, and nothing here asks for payment.</p>
   </section>
@@ -120,6 +130,7 @@
       var btns=el('div','btns'),any=false;
       if(g.play){var a=el('a','btn primary','Play online');a.href=g.play;a.target='_blank';a.rel='noopener';btns.appendChild(a);any=true}
       if(g.apk){var d=el('a','btn','Download APK');d.href=g.apk;d.setAttribute('download','');btns.appendChild(d);any=true}
+      else if(g.private){btns.appendChild(el('span','soon','Android: ask Zach for a link'));any=true}
       if(!any)btns.appendChild(el('span','soon','Coming soon'));
       body.appendChild(btns);
       card.appendChild(body);
@@ -127,6 +138,28 @@
     });
     none.hidden=n>0;
   }
+
+  // Private share link: ?get=<secret token>. The server only answers for valid tokens.
+  function showShare(){
+    var t=new URLSearchParams(location.search).get('get');
+    if(!t)return;
+    var box=document.getElementById('share');
+    box.hidden=false;
+    if(!/^[A-Za-z0-9_-]{20,64}$/.test(t)){bad();return}
+    box.appendChild(el('h2',null,'Your private download'));
+    var wait=el('p',null,'Checking your link…');box.appendChild(wait);
+    fetch('share/'+t,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+      if(!j||!/^[A-Za-z0-9._-]+\.apk$/.test(j.file||''))throw 0;
+      box.removeChild(wait);
+      box.appendChild(el('h3',null,j.title||'Your game'));
+      var a=el('a','btn primary','Download APK');a.href='dl/'+t+'/'+j.file;a.setAttribute('download',j.file);
+      box.appendChild(a);
+      box.appendChild(el('p',null,'After it downloads, open the file and tap Install. If Android asks, allow installs from your browser. This link is just for you, so please don\'t pass it on.'));
+    }).catch(bad);
+    function bad(){box.textContent='';box.appendChild(el('h2',null,'Link not working'));
+      box.appendChild(el('p',null,'This download link has expired or was replaced. Ask Zach for a new one.'))}
+  }
+  showShare();
 
   document.getElementById('q').addEventListener('input',function(e){term=e.target.value.trim().toLowerCase();draw()});
   drawChips();
