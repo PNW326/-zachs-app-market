@@ -86,6 +86,11 @@ legend-of-zippy|PNW326/legend-of-zippy|LegendOfZippy.apk|The Legend of Zippy
 aero-arena-royale|PNW326/aero-arena-royale|AeroArenaRoyale.apk|Aero Arena Royale
 EOF
 fi
+# games added later: put any that are missing on servers set up before they existed
+while IFS= read -r g; do grep -q "^${g%%|*}|" "$GAMES" || echo "$g" >> "$GAMES"; done <<'EOF'
+aero-controls-knockout|PNW326/aero-controls-knockout|AeroControlsKnockout.apk|Aero Controls Knockout
+ac-ko|PNW326/aero-controls-knockout|AeroControlsKnockoutRetro.apk|AC KO
+EOF
 
 # ---------------------------------------------------------------- helper: fetch APKs
 cat > /usr/local/bin/zachsapps-fetch-apks <<'EOF'
